@@ -39,7 +39,7 @@
       <PluginStaging>$(Staging)\BepInEx\plugins\$(ModAuthor)-$(ModName)</PluginStaging>
     </PropertyGroup>
     <RemoveDir Directories="$(Staging)" />
-    <Copy SourceFiles="$(TargetPath);$(ClientBuilt)" DestinationFolder="$(PluginStaging)" />
+    <Copy SourceFiles="$(TargetPath);$(ClientBuilt);$(MSBuildProjectDirectory)\..\LICENSE" DestinationFolder="$(PluginStaging)" />
     <ZipDirectory SourceDirectory="$(Staging)" DestinationFile="$(DistDir)\$(ModAuthor)-$(ModName)-$(Version).zip" Overwrite="true" />
     <Message Importance="High" Text="Release zip (client + Fika bridge): $(DistDir)\$(ModAuthor)-$(ModName)-$(Version).zip" />
   </Target>
