@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>DamageableWeapons.Fika</AssemblyName>
+    <RootNamespace>DamageableWeapons.Fika</RootNamespace>
+    <ModAuthor>DMNV</ModAuthor>
+    <ModName>DamageableWeapons</ModName>
+    <Version>0.8.0</Version>
+    <Nullable>disable</Nullable>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Fika.Core is only referenced from the Fika install (read, never written); deploying there is opt-in. -->
+    <FikaGamePath Condition="'$(FikaGamePath)' == ''">C:\Games\Fika4</FikaGamePath>
+    <FikaPluginsPath Condition="'$(FikaPluginsPath)' == ''">$(FikaGamePath)\BepInEx\plugins</FikaPluginsPath>
+    <DeployToFika Condition="'$(DeployToFika)' == ''">false</DeployToFika>
+    <!-- The client reference has Private=False (it isn't copied here), so its DLL comes from the client's own output. -->
+    <ClientBuilt>$(MSBuildProjectDirectory)\..\Client\bin\$(Configuration)\$(TargetFramework)\DamageableWeapons.Client.dll</ClientBuilt>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Client\DamageableWeapons.Client.csproj" Private="False" />
+    <Reference Include="Assembly-CSharp" HintPath="$(HollowedPath)" Private="False" />
+    <Reference Include="Comfort" HintPath="$(ManagedPath)\Comfort.dll" Private="False" />
+    <Reference Include="UnityEngine" HintPath="$(ManagedPath)\UnityEngine.dll" Private="False" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedPath)\UnityEngine.CoreModule.dll" Private="False" />
+    <Reference Include="BepInEx" HintPath="$(BepInExPath)\core\BepInEx.dll" Private="False" />
+    <Reference Include="Fika.Core" HintPath="$(FikaPluginsPath)\Fika\Fika.Core.dll" Private="False" />
+  </ItemGroup>
+
+  <Target Name="DeployBridge" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExPath)\plugins\$(ModAuthor)-$(ModName)" />
+    <Message Importance="High" Text="Fika bridge deployed: $(BepInExPath)\plugins\$(ModAuthor)-$(ModName)" />
+  </Target>
+
+  <!-- The release zip is made here, after the client (a project reference) is built, so it holds both DLLs. -->
+  <Target Name="PackageRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <DistDir>$(MSBuildProjectDirectory)\..\dist</DistDir>
+      <Staging>$(DistDir)\staging</Staging>
+      <PluginStaging>$(Staging)\BepInEx\plugins\$(ModAuthor)-$(ModName)</PluginStaging>
+    </PropertyGroup>
+    <RemoveDir Directories="$(Staging)" />
+    <Copy SourceFiles="$(TargetPath);$(ClientBuilt)" DestinationFolder="$(PluginStaging)" />
+    <ZipDirectory SourceDirectory="$(Staging)" DestinationFile="$(DistDir)\$(ModAuthor)-$(ModName)-$(Version).zip" Overwrite="true" />
+    <Message Importance="High" Text="Release zip (client + Fika bridge): $(DistDir)\$(ModAuthor)-$(ModName)-$(Version).zip" />
+  </Target>
+
+  <Target Name="DeployFika" AfterTargets="Build" Condition="'$(DeployToFika)' == 'true'">
+    <Copy SourceFiles="$(TargetPath);$(ClientBuilt)" DestinationFolder="$(FikaPluginsPath)\$(ModAuthor)-$(ModName)" />
+    <Message Importance="High" Text="Mod + Fika bridge deployed to Fika: $(FikaPluginsPath)\$(ModAuthor)-$(ModName)" />
+  </Target>
+</Project>

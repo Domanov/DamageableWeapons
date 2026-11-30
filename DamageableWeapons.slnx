@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Client/DamageableWeapons.Client.csproj" />
+  <Project Path="Fika/DamageableWeapons.Fika.csproj" />
+  <Project Path="Tests/DamageableWeapons.Tests.csproj" />
+</Solution>
