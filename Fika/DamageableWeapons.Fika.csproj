@@ -5,7 +5,7 @@
     <RootNamespace>DamageableWeapons.Fika</RootNamespace>
     <ModAuthor>DMNV</ModAuthor>
     <ModName>DamageableWeapons</ModName>
-    <Version>0.8.0</Version>
+    <Version>0.8.1</Version>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <!-- Fika.Core is only referenced from the Fika install (read, never written); deploying there is opt-in. -->
