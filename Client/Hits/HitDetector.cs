@@ -284,6 +284,11 @@ internal static class HitDetector
     private static string Cm(Vector3 v) => FormattableString.Invariant($"({v.x * 100f:F1},{v.y * 100f:F1},{v.z * 100f:F1})");
 
     // Explosion fragments get a fragment number and have no parent shot (a bullet breaking up in a body does have one).
+    // Shotgun pellets also get one (pellet index x 2, BallisticsCalculator.CreateMultiProjectileShot) but come from
+    // multi-projectile ammo; grenade shrapnel has none.
     private static HitSource SourceOf(Shot shot) =>
-        shot.Weapon is ThrowWeap or GrenadeLauncher || (shot.FragmentIndex != 0 && shot.Parent == null) ? HitSource.Fragment : HitSource.Bullet;
+        shot.Weapon is ThrowWeap or GrenadeLauncher
+        || (shot.FragmentIndex != 0 && shot.Parent == null && shot.Ammo is not Ammo { ProjectileCount: > 1 })
+            ? HitSource.Fragment
+            : HitSource.Bullet;
 }
