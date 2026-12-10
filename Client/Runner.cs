@@ -50,8 +50,13 @@ internal sealed class Runner : MonoBehaviour
     {
         if (Raid.HitsAllowed && Settings.Enabled)
         {
+            long start = Settings.PerfCounters ? Stopwatch.GetTimestamp() : 0;
             WeaponTargets.Tick();
             BotSwitch.Tick();
+            if (start != 0)
+            {
+                PerfCounters.AddTicks(Stopwatch.GetTimestamp() - start);
+            }
         }
 
         KeyboardShortcut key = Settings.DumpLayoutKey;

@@ -133,6 +133,6 @@ internal static class Constants
         internal const string ConfigKeyVerboseCategories = "Verbose categories";
         internal const string ConfigDescriptionVerboseCategories = "Which categories verbose logging covers.";
         internal const string ConfigKeyPerfCounters = "Performance counters";
-        internal const string ConfigDescriptionPerfCounters = "Time the hit check, show an overlay and log a summary once a minute.";
+        internal const string ConfigDescriptionPerfCounters = "Time the mod's per-frame work (hit check, gun placement, loot scan, bot switching), show an overlay and log a summary once a minute.";
     }
 }
