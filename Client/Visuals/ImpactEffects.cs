@@ -72,6 +72,7 @@ internal static class ImpactEffects
             {
                 LogTableOnce(byMaterial);
             }
+
             EPointOfView pov = target.Owner != null && target.Owner.IsYourPlayer ? target.Owner.PointOfView : EPointOfView.ThirdPerson;
             MaterialType material = MaterialOf(part);
             if (byMaterial.TryGetValue(material, out Effects.Effect effect))
@@ -98,7 +99,12 @@ internal static class ImpactEffects
         }
     }
 
-    internal static void ResetRaid() => _sparkSource = null;
+    internal static void ResetRaid()
+    {
+        _sparkSource = null;
+        PlayedThisFrame.Clear();
+        _frame = -1;
+    }
 
     // Mirrors what Effect.Emit does for particles: shift along the normal, then each system checks its distance range.
     private static void EmitSparks(Effects effects, Dictionary<MaterialType, Effects.Effect> byMaterial, Vector3 point, Vector3 normal)
