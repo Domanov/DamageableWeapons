@@ -19,6 +19,7 @@ internal static class WeaponTargets
     private const int HashCheckInterval = 30;
     private const int SweepInterval = 600;
     private const int ScanBudget = 128;
+    private const float ScanPauseSeconds = 1f;
     private const float CorpseSettleSeconds = 6f;
     private const float CorpseSlungDelay = 1f;
     private const float StaticCheckInterval = 2f;
@@ -44,6 +45,7 @@ internal static class WeaponTargets
     private static int _buildsThisFrame;
     private static int _lastSweep;
     private static int _scanCursor;
+    private static float _nextScan;
     private static float _nextStaticCheck;
 
     private sealed class PlayerState
@@ -126,7 +128,11 @@ internal static class WeaponTargets
 
         try
         {
-            ScanLoot();
+            if (Time.time >= _nextScan)
+            {
+                ScanLoot();
+            }
+
             RegisterPendingCorpses();
             if (Time.time >= _nextStaticCheck)
             {
@@ -182,6 +188,7 @@ internal static class WeaponTargets
         StaticGrid.Clear();
         _frame = -1;
         _scanCursor = 0;
+        _nextScan = 0f;
         _nextStaticCheck = 0f;
     }
 
@@ -377,12 +384,15 @@ internal static class WeaponTargets
             return;
         }
 
-        int budget = Math.Min(ScanBudget, loot.Count);
-        for (int n = 0; n < budget; n++)
+        // A full pass over the loot list, a slice per frame, then a pause: guns are dropped rarely, and without the pause a
+        // short list would be rescanned every frame.
+        for (int n = 0; n < ScanBudget; n++)
         {
             if (_scanCursor >= loot.Count)
             {
                 _scanCursor = 0;
+                _nextScan = Time.time + ScanPauseSeconds;
+                return;
             }
 
             if (loot[_scanCursor++] is LootItem item && item is not Corpse && item.Item is Weapon weapon && !GroundByLoot.ContainsKey(item))
