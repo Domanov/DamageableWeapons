@@ -37,7 +37,7 @@ internal static class BotSwitch
 
     internal static void Disable(Player bot, Weapon weapon)
     {
-        if (!Settings.BotSwitchDisabled || !DisabledWeapons.Add(weapon.Id))
+        if (!Settings.BotSwitchAway || !DisabledWeapons.Add(weapon.Id))
         {
             return;
         }

@@ -20,7 +20,7 @@ internal static class Settings
     internal static float BlastLoss;
     internal static float SlungMultiplier;
     internal static float GroundMultiplier;
-    internal static bool BotSwitchDisabled;
+    internal static bool BotSwitchAway;
     internal static bool ImpactEffects;
     internal static bool Sparks;
     internal static MaterialType SparkMaterial;
@@ -189,7 +189,7 @@ internal static class Settings
         BlastLoss = _blastLoss.Value;
         SlungMultiplier = _slung.Value;
         GroundMultiplier = _ground.Value;
-        BotSwitchDisabled = _botSwitch.Value;
+        BotSwitchAway = _botSwitch.Value;
         ImpactEffects = _impactEffects.Value;
         Sparks = _sparks.Value;
         SparkMaterial = _sparkMaterial.Value;
