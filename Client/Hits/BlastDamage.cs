@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DamageableWeapons.Client.Diagnostics;
 using DamageableWeapons.Client.Network;
 using DamageableWeapons.Client.Targets;
 using UnityEngine;
@@ -7,6 +8,9 @@ namespace DamageableWeapons.Client.Hits;
 
 internal static class BlastDamage
 {
+    private const float ExplosionLift = 0.1f;
+    private const float GunLift = 0.05f;
+
     private static readonly List<TrackedGun> Nearby = new();
 
     internal static void Apply(Vector3 position, float radius)
@@ -44,9 +48,26 @@ internal static class BlastDamage
         }
 
         float distance = Vector3.Distance(target.Center, position);
-        if (distance < radius)
+        if (distance >= radius)
         {
-            PendingHits.AddBlast(target, Settings.BlastLoss * (1f - distance / radius) * target.KindMultiplier);
+            return;
         }
+
+        if (Blocked(position, target.Center))
+        {
+            if (ModLog.IsOn(VerboseCategory.Hits))
+            {
+                ModLog.V(VerboseCategory.Hits, $"blast blocked by cover: {Names.Weapon(target.Weapon)} ({Names.Owner(target)}) at {distance:F1}m");
+            }
+
+            return;
+        }
+
+        PendingHits.AddBlast(target, Settings.BlastLoss * (1f - distance / radius) * target.KindMultiplier);
     }
+
+    // The same obstacle test the game uses when a grenade breaks lamps (LampController.TryToBlowUp): walls, floors, doors
+    // and terrain shield a gun. Both ends are lifted a little so a grenade and a gun lying on the same floor don't graze it.
+    private static bool Blocked(Vector3 explosion, Vector3 gun) =>
+        Physics.Linecast(explosion + Vector3.up * ExplosionLift, gun + Vector3.up * GunLift, LayersMaskController.GrenadeObstaclesColliderMask);
 }
