@@ -19,7 +19,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.dmnv.damageableweapons";
     public const string Name = "DMNV-DamageableWeapons";
-    public const string Version = "0.8.1";
+    public const string Version = "1.0.0";
 
     private readonly List<string> _failedPatches = new();
     private int _patchCount;
