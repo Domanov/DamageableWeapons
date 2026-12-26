@@ -1,5 +1,6 @@
+using System;
 using System.Collections.Generic;
-using UnityEngine;
+using System.Numerics;
 
 namespace DamageableWeapons.Client.Targets;
 
@@ -25,7 +26,7 @@ internal static class StaticGrid
     internal static void Insert(TrackedGun target)
     {
         Vector3 c = target.Center;
-        long key = Key(Cell(c.x), Cell(c.y), Cell(c.z));
+        long key = Key(Cell(c.X), Cell(c.Y), Cell(c.Z));
         if (!Cells.TryGetValue(key, out List<TrackedGun> list))
         {
             list = FreeLists.Count > 0 ? FreeLists.Pop() : new List<TrackedGun>();
@@ -76,9 +77,9 @@ internal static class StaticGrid
             return;
         }
 
-        int x0 = Cell(min.x - QueryMargin), x1 = Cell(max.x + QueryMargin);
-        int y0 = Cell(min.y - QueryMargin), y1 = Cell(max.y + QueryMargin);
-        int z0 = Cell(min.z - QueryMargin), z1 = Cell(max.z + QueryMargin);
+        int x0 = Cell(min.X - QueryMargin), x1 = Cell(max.X + QueryMargin);
+        int y0 = Cell(min.Y - QueryMargin), y1 = Cell(max.Y + QueryMargin);
+        int z0 = Cell(min.Z - QueryMargin), z1 = Cell(max.Z + QueryMargin);
         long cells = (long)(x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
         if (cells > MaxCellsPerQuery || cells > Cells.Count)
         {
@@ -113,7 +114,7 @@ internal static class StaticGrid
         All.Clear();
     }
 
-    private static int Cell(float value) => Mathf.FloorToInt(value / CellSize);
+    private static int Cell(float value) => (int)MathF.Floor(value / CellSize);
 
     private static long Key(int x, int y, int z) =>
         ((x & CoordinateMask) << (2 * CoordinateBits)) | ((y & CoordinateMask) << CoordinateBits) | (z & CoordinateMask);

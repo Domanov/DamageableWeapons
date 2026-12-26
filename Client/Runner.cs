@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using DamageableWeapons.Client.Bots;
 using DamageableWeapons.Client.Diagnostics;
 using DamageableWeapons.Client.Hits;
@@ -15,15 +15,15 @@ internal sealed class Runner : MonoBehaviour
     internal List<string> FailedPatches;
     internal int PatchCount;
 
-    // Start runs on the first frame after loading, when every plugin is in Chainloader.PluginInfos.
+    public Runner(IntPtr pointer) : base(pointer)
+    {
+    }
+
+    // Start runs on the first frame after loading, when every plugin is in the chainloader's list.
     private void Start()
     {
         EnvironmentReport.Log(FailedPatches, PatchCount);
         Warmup.Run();
-        if (Visuals.HollywoodFxBridge.Available)
-        {
-            ModLog.Info($"HollywoodFX: gun hits use its impact effects");
-        }
     }
 
     private void OnEnable() => Application.onBeforeRender += AfterLateUpdate;

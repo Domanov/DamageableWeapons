@@ -3,16 +3,17 @@ using System.Collections.Generic;
 using System.Text;
 using Comfort.Common;
 using DamageableWeapons.Client.Diagnostics;
+using DamageableWeapons.Client.Maths;
 using DamageableWeapons.Client.Parts;
 using DamageableWeapons.Client.Targets;
 using EFT;
 using EFT.Ballistics;
 using EFT.CameraControl;
 using EFT.InventoryLogic;
-using HarmonyLib;
-using Systems.Effects;
+using Il2CppSystems.Effects;
 using UnityEngine;
-using static DamageableWeapons.Client.Visuals.Constants.ImpactEffects;
+using EffectTable = Il2CppSystem.Collections.Generic.Dictionary<EFT.Ballistics.MaterialType, Il2CppSystems.Effects.Effects.Effect>;
+using Vector3 = System.Numerics.Vector3;
 
 namespace DamageableWeapons.Client.Visuals;
 
@@ -32,17 +33,14 @@ internal static class ImpactEffects
         MaterialType.MetalNoDecal, MaterialType.Helmet, MaterialType.BodyArmor, MaterialType.GenericHard,
     };
 
-    private static readonly AccessTools.FieldRef<Effects, Dictionary<MaterialType, Effects.Effect>> EffectsByMaterial =
-        AccessTools.FieldRefAccess<Effects, Dictionary<MaterialType, Effects.Effect>>(FieldEffectsDict);
-
-    private static readonly Dictionary<Weapon, int> PlayedThisFrame = new();
+    private static readonly Dictionary<IntPtr, int> PlayedThisFrame = new();
     private static int _frame = -1;
     private static Effects _sparkSource;
     private static MaterialType _sparkConfigured;
     private static Effects.Effect _spark;
     private static bool _tableLogged;
 
-    internal static void Play(Shot shot, TrackedGun target, PartKind part, Vector3 point, Vector3 normal)
+    internal static void Play(TrackedGun target, PartKind part, Vector3 point, Vector3 normal, Vector3 direction)
     {
         if (!Settings.ImpactEffects || !Singleton<Effects>.Instantiated || FeatureGuard.IsOff(Feature.Visuals))
         {
@@ -57,17 +55,18 @@ internal static class ImpactEffects
         }
 
         // A grenade sends dozens of fragments through one gun; a couple of hits per gun per frame reads the same.
-        PlayedThisFrame.TryGetValue(target.Weapon, out int played);
+        IntPtr weapon = target.Weapon.Pointer;
+        PlayedThisFrame.TryGetValue(weapon, out int played);
         if (played >= MaxPerWeaponPerFrame)
         {
             return;
         }
 
-        PlayedThisFrame[target.Weapon] = played + 1;
+        PlayedThisFrame[weapon] = played + 1;
         try
         {
             Effects effects = Singleton<Effects>.Instance;
-            Dictionary<MaterialType, Effects.Effect> byMaterial = EffectsByMaterial(effects);
+            EffectTable byMaterial = effects._dict;
             if (ModLog.IsOn(VerboseCategory.Hits))
             {
                 LogTableOnce(byMaterial);
@@ -77,13 +76,7 @@ internal static class ImpactEffects
             MaterialType material = MaterialOf(part);
             if (byMaterial.TryGetValue(material, out Effects.Effect effect))
             {
-                effects.AddEffectEmit(effect, point, normal, null, false, Volume, false, true, false, pov);
-            }
-
-            if (HollywoodFxBridge.Available)
-            {
-                HollywoodFxBridge.Emit(shot, material, point, normal);
-                return;
+                effects.AddEffectEmit(effect, point.ToUnity(), normal.ToUnity(), direction.ToUnity(), null, false, Volume, false, true, false, pov);
             }
 
             // The game shows impact particles only for third-person views (none on your own gun in first person); parts
@@ -107,7 +100,7 @@ internal static class ImpactEffects
     }
 
     // Mirrors what Effect.Emit does for particles: shift along the normal, then each system checks its distance range.
-    private static void EmitSparks(Effects effects, Dictionary<MaterialType, Effects.Effect> byMaterial, Vector3 point, Vector3 normal)
+    private static void EmitSparks(Effects effects, EffectTable byMaterial, Vector3 point, Vector3 normal)
     {
         Effects.Effect spark = SparkEffect(effects, byMaterial);
         if (spark == null)
@@ -115,20 +108,21 @@ internal static class ImpactEffects
             return;
         }
 
-        float distance = CameraManager.Instance != null ? CameraManager.Instance.Distance(point) : 0f;
+        float distance = CameraManager.Instance != null ? CameraManager.Instance.Distance(point.ToUnity()) : 0f;
         if (spark.BasicParticleSystemMediator != null)
         {
-            spark.BasicParticleSystemMediator.Emit(point, Quaternion.LookRotation(normal));
+            spark.BasicParticleSystemMediator.Emit(point.ToUnity(), Quaternion.LookRotation(normal.ToUnity()));
         }
 
-        Vector3 position = point + normal * spark.ParticlesShift;
+        UnityEngine.Vector3 position = (point + normal * spark.ParticlesShift).ToUnity();
+        UnityEngine.Vector3 direction = normal.ToUnity();
         foreach (Effects.Effect.ParticleSys particles in spark.Particles)
         {
-            particles.Emit(position, normal, distance);
+            particles.Emit(position, direction, distance);
         }
     }
 
-    private static Effects.Effect SparkEffect(Effects effects, Dictionary<MaterialType, Effects.Effect> byMaterial)
+    private static Effects.Effect SparkEffect(Effects effects, EffectTable byMaterial)
     {
         if (_sparkSource == effects && _sparkConfigured == Settings.SparkMaterial)
         {
@@ -163,12 +157,12 @@ internal static class ImpactEffects
         return _spark;
     }
 
-    private static bool HasParticles(Dictionary<MaterialType, Effects.Effect> byMaterial, MaterialType material) =>
+    private static bool HasParticles(EffectTable byMaterial, MaterialType material) =>
         byMaterial.TryGetValue(material, out Effects.Effect effect)
         && (effect.BasicParticleSystemMediator != null || (effect.Particles != null && effect.Particles.Length > 0));
 
     // Once per session with verbose on: which materials have particles, so the spark setting can be chosen from real data.
-    private static void LogTableOnce(Dictionary<MaterialType, Effects.Effect> byMaterial)
+    private static void LogTableOnce(EffectTable byMaterial)
     {
         if (_tableLogged)
         {
@@ -177,7 +171,7 @@ internal static class ImpactEffects
 
         _tableLogged = true;
         StringBuilder table = new();
-        foreach (KeyValuePair<MaterialType, Effects.Effect> pair in byMaterial)
+        foreach (Il2CppSystem.Collections.Generic.KeyValuePair<MaterialType, Effects.Effect> pair in byMaterial)
         {
             Effects.Effect effect = pair.Value;
             table.Append(FormattableString.Invariant($" {pair.Key}: {effect.Particles?.Length ?? 0}"));

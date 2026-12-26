@@ -2,14 +2,14 @@ using DamageableWeapons.Client.Network;
 
 namespace DamageableWeapons.Tests;
 
-public class NetLinkTests
+public class OwnershipRulesTests
 {
     [Fact]
     public void SinglePlayerOwnsAndDecidesEverything()
     {
-        Assert.True(NetLink.OwnsRule(false, false, true, false, false));
-        Assert.True(NetLink.OwnsRule(false, false, false, false, false));
-        Assert.True(NetLink.DecidesRule(false, true, false, false));
+        Assert.True(OwnershipRules.Owns(false, false, true, false, false));
+        Assert.True(OwnershipRules.Owns(false, false, false, false, false));
+        Assert.True(OwnershipRules.Decides(false, true, false, false));
     }
 
     [Theory]
@@ -22,7 +22,7 @@ public class NetLinkTests
     [InlineData(true, true, false, false, false)]
     public void OwnerIsHumanClientOrHostForEverythingElse(bool isServer, bool hasOwner, bool ownerIsYou, bool ownerIsBot, bool owns)
     {
-        Assert.Equal(owns, NetLink.OwnsRule(true, isServer, hasOwner, ownerIsYou, ownerIsBot));
+        Assert.Equal(owns, OwnershipRules.Owns(true, isServer, hasOwner, ownerIsYou, ownerIsBot));
     }
 
     [Theory]
@@ -32,6 +32,6 @@ public class NetLinkTests
     [InlineData(false, true, false, false)]
     public void HumanBulletsAreDecidedByTheShooterEverythingElseByTheOwner(bool humanBullet, bool shooterIsYou, bool ownsTarget, bool decides)
     {
-        Assert.Equal(decides, NetLink.DecidesRule(true, humanBullet, shooterIsYou, ownsTarget));
+        Assert.Equal(decides, OwnershipRules.Decides(true, humanBullet, shooterIsYou, ownsTarget));
     }
 }

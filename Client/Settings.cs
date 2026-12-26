@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using DamageableWeapons.Client.Diagnostics;
 using DamageableWeapons.Client.Hits;
 using DamageableWeapons.Client.Parts;

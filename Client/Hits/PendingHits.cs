@@ -7,7 +7,6 @@ using DamageableWeapons.Client.Targets;
 using EFT;
 using EFT.Communications;
 using EFT.InventoryLogic;
-using UnityEngine;
 using static DamageableWeapons.Client.Hits.Constants.PendingHits;
 
 namespace DamageableWeapons.Client.Hits;
@@ -201,16 +200,16 @@ internal static class PendingHits
             return;
         }
 
-        float loss = Mathf.Min(pending.Loss, Settings.MaxLossPerFrame);
+        float loss = MathF.Min(pending.Loss, Settings.MaxLossPerFrame);
         bool capped = loss < pending.Loss;
         float maxLoss = pending.MaxLoss * (loss / pending.Loss);
         float durabilityBefore = repairable.Durability;
         float maxBefore = repairable.MaxDurability;
 
         bool bot = NetLink.IsBot(pending.Owner);
-        float max = Mathf.Max(0f, maxBefore - maxLoss);
+        float max = MathF.Max(0f, maxBefore - maxLoss);
         float floor = bot ? max * Settings.BotDurabilityFloor : 0f;
-        float durability = Mathf.Min(Mathf.Max(durabilityBefore - loss, Mathf.Min(durabilityBefore, floor)), max);
+        float durability = MathF.Min(MathF.Max(durabilityBefore - loss, MathF.Min(durabilityBefore, floor)), max);
         repairable.MaxDurability = max;
         repairable.Durability = durability;
         HitWeapons.Add(pending.Weapon.Id);

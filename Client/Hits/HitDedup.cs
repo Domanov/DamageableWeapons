@@ -1,3 +1,4 @@
+using System;
 using EFT.Ballistics;
 using EFT.InventoryLogic;
 using UnityEngine;
@@ -6,7 +7,7 @@ namespace DamageableWeapons.Client.Hits;
 
 // A projectile crossing a gun touches it over one or two simulation steps; count it once. Only shots that actually hit
 // a gun are recorded, so nothing is tracked for the bullets that miss. Shots are pooled and reused, so the entry also
-// keys on the fire index, fragment index and seed of the shot it was recorded for.
+// keys on the fire index, fragment index and seed of the shot it was recorded for. Shot and gun are compared by address.
 internal static class HitDedup
 {
     private const int Size = 64;
@@ -17,8 +18,8 @@ internal static class HitDedup
 
     private struct Entry
     {
-        public Shot Shot;
-        public Weapon Weapon;
+        public IntPtr Shot;
+        public IntPtr Weapon;
         public int FireIndex;
         public int FragmentIndex;
         public int Seed;
@@ -28,11 +29,14 @@ internal static class HitDedup
     internal static bool Seen(Shot shot, Weapon weapon)
     {
         float now = Time.time;
+        int fireIndex = shot.FireIndex;
+        int fragmentIndex = shot.FragmentIndex;
+        int seed = shot.RandomSeed;
         for (int i = 0; i < Size; i++)
         {
             ref Entry entry = ref Entries[i];
-            if (entry.Shot == shot && entry.Weapon == weapon && now - entry.Time < Lifetime && entry.FireIndex == shot.FireIndex
-                && entry.FragmentIndex == shot.FragmentIndex && entry.Seed == shot.RandomSeed)
+            if (entry.Shot == shot.Pointer && entry.Weapon == weapon.Pointer && now - entry.Time < Lifetime && entry.FireIndex == fireIndex
+                && entry.FragmentIndex == fragmentIndex && entry.Seed == seed)
             {
                 return true;
             }
@@ -45,8 +49,8 @@ internal static class HitDedup
     {
         Entries[_next] = new Entry
         {
-            Shot = shot,
-            Weapon = weapon,
+            Shot = shot.Pointer,
+            Weapon = weapon.Pointer,
             FireIndex = shot.FireIndex,
             FragmentIndex = shot.FragmentIndex,
             Seed = shot.RandomSeed,
@@ -57,7 +61,7 @@ internal static class HitDedup
 
     internal static void Clear()
     {
-        System.Array.Clear(Entries, 0, Size);
+        Array.Clear(Entries, 0, Size);
         _next = 0;
     }
 }

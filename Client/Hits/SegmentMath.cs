@@ -1,4 +1,5 @@
-using UnityEngine;
+using System;
+using System.Numerics;
 
 namespace DamageableWeapons.Client.Hits;
 
@@ -7,22 +8,22 @@ internal static class SegmentMath
     private const float Epsilon = 1e-8f;
 
     internal static bool AabbOverlap(Vector3 aMin, Vector3 aMax, Vector3 bMin, Vector3 bMax) =>
-        aMin.x <= bMax.x && aMax.x >= bMin.x && aMin.y <= bMax.y && aMax.y >= bMin.y && aMin.z <= bMax.z && aMax.z >= bMin.z;
+        aMin.X <= bMax.X && aMax.X >= bMin.X && aMin.Y <= bMax.Y && aMax.Y >= bMin.Y && aMin.Z <= bMax.Z && aMax.Z >= bMin.Z;
 
     internal static bool SegmentHitsSphere(Vector3 from, Vector3 to, Vector3 center, float radius)
     {
         Vector3 d = to - from;
-        float lengthSq = d.x * d.x + d.y * d.y + d.z * d.z;
+        float lengthSq = d.X * d.X + d.Y * d.Y + d.Z * d.Z;
         float t = 0f;
         if (lengthSq > Epsilon)
         {
-            t = ((center.x - from.x) * d.x + (center.y - from.y) * d.y + (center.z - from.z) * d.z) / lengthSq;
+            t = ((center.X - from.X) * d.X + (center.Y - from.Y) * d.Y + (center.Z - from.Z) * d.Z) / lengthSq;
             t = t < 0f ? 0f : t > 1f ? 1f : t;
         }
 
-        float dx = from.x + d.x * t - center.x;
-        float dy = from.y + d.y * t - center.y;
-        float dz = from.z + d.z * t - center.z;
+        float dx = from.X + d.X * t - center.X;
+        float dy = from.Y + d.Y * t - center.Y;
+        float dz = from.Z + d.Z * t - center.Z;
         return dx * dx + dy * dy + dz * dz <= radius * radius;
     }
 
@@ -75,38 +76,11 @@ internal static class SegmentMath
         return true;
     }
 
-    // Inverse of a transform matrix (rotation, scale, translation; bottom row 0 0 0 1), without a call into the engine.
-    internal static Matrix4x4 AffineInverse(Matrix4x4 m)
+    // Unit vector, or zero for a segment without length (Vector3.Normalize would give NaN).
+    internal static Vector3 Direction(Vector3 v)
     {
-        float a = m.m00, b = m.m01, c = m.m02;
-        float d = m.m10, e = m.m11, f = m.m12;
-        float g = m.m20, h = m.m21, i = m.m22;
-        float c00 = e * i - f * h;
-        float c01 = f * g - d * i;
-        float c02 = d * h - e * g;
-        float det = a * c00 + b * c01 + c * c02;
-        if (det > -Epsilon && det < Epsilon)
-        {
-            return Matrix4x4.identity;
-        }
-
-        float inv = 1f / det;
-        Matrix4x4 r = default;
-        r.m00 = c00 * inv;
-        r.m01 = (c * h - b * i) * inv;
-        r.m02 = (b * f - c * e) * inv;
-        r.m10 = c01 * inv;
-        r.m11 = (a * i - c * g) * inv;
-        r.m12 = (c * d - a * f) * inv;
-        r.m20 = c02 * inv;
-        r.m21 = (b * g - a * h) * inv;
-        r.m22 = (a * e - b * d) * inv;
-        float tx = m.m03, ty = m.m13, tz = m.m23;
-        r.m03 = -(r.m00 * tx + r.m01 * ty + r.m02 * tz);
-        r.m13 = -(r.m10 * tx + r.m11 * ty + r.m12 * tz);
-        r.m23 = -(r.m20 * tx + r.m21 * ty + r.m22 * tz);
-        r.m33 = 1f;
-        return r;
+        float length = v.Length();
+        return length > Epsilon ? v / length : Vector3.Zero;
     }
 
     // |cos| between the segment and the normal of the entered face; a segment starting inside counts as square.
@@ -117,7 +91,7 @@ internal static class SegmentMath
             return 1f;
         }
 
-        float length = d.magnitude;
-        return length > Epsilon ? Mathf.Abs(d[axis]) / length : 1f;
+        float length = d.Length();
+        return length > Epsilon ? MathF.Abs(d[axis]) / length : 1f;
     }
 }

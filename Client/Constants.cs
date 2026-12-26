@@ -4,19 +4,17 @@ internal static class Constants
 {
     internal static class Plugin
     {
-        internal const string GuidSptCore = "com.SPT.core";
+        internal const string GuidSptCore = "com.sptushonka.core";
         internal const string GuidFika = "com.fika.core";
-        internal const string GuidHollywoodFx = "com.janky.hollywoodfx";
 
         internal const string PatchShotCollision = "Shot.CheckCollision";
         internal const string PatchMalfunctionGate = "FireOperationBase.ProcessInventoryOperationsForSingleshotWithMalf";
         internal const string PatchGameStarted = "GameWorld.OnGameStarted";
         internal const string PatchGameWorldDispose = "GameWorld.Dispose";
-        internal const string PatchGameWorldDestroy = "GameWorld.OnDestroy";
+        internal const string PatchGameWorldDestroy = "ClientGameWorld.OnDestroy";
         internal const string PatchCorpseInit = "Corpse.Init";
         internal const string PatchExplosion = "ExplosionSharedMethods.Explosion";
-        internal const string PatchChangeToMain = "BotWeaponSelector.ChangeToMain";
-        internal const string PatchTryChangeToMain = "BotWeaponSelector.TryChangeToMain";
+        internal const string PatchBotChangeSlot = "BotWeaponSelector.TryChangeToSlot";
     }
 
     internal static class Settings

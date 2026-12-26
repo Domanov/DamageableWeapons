@@ -1,5 +1,6 @@
+using System;
+using System.Numerics;
 using DamageableWeapons.Client.Hits;
-using UnityEngine;
 
 namespace DamageableWeapons.Tests;
 
@@ -40,7 +41,7 @@ public class SegmentMathTests
     [Fact]
     public void SegmentStartingInsideCountsAsSquare()
     {
-        Vector3 from = Vector3.zero;
+        Vector3 from = Vector3.Zero;
         Vector3 d = new(0f, 1f, 1f);
 
         Assert.True(SegmentMath.SegmentHitsBox(from, d, BoxMin, BoxMax, out float enter, out int axis));
@@ -54,7 +55,7 @@ public class SegmentMathTests
     {
         Vector3 d = new(1f, -1f, 0f);
 
-        Assert.Equal(Mathf.Sqrt(0.5f), SegmentMath.EntryCosine(d, 1), 4);
+        Assert.Equal(MathF.Sqrt(0.5f), SegmentMath.EntryCosine(d, 1), 4);
     }
 
     [Fact]
@@ -68,34 +69,16 @@ public class SegmentMathTests
     }
 
     [Fact]
-    public void AffineInverseUndoesRotationScaleAndTranslation()
+    public void DirectionOfAnEmptySegmentIsZeroNotNaN()
     {
-        float cos = Mathf.Cos(0.5f), sin = Mathf.Sin(0.5f);
-        Matrix4x4 m = Matrix4x4.identity;
-        m.m00 = 2f * cos;
-        m.m02 = 2f * sin;
-        m.m11 = 0.5f;
-        m.m20 = -1.5f * sin;
-        m.m22 = 1.5f * cos;
-        m.m03 = 1f;
-        m.m13 = -2f;
-        m.m23 = 3f;
-
-        Matrix4x4 inverse = SegmentMath.AffineInverse(m);
-
-        foreach (Vector3 point in new[] { Vector3.zero, new Vector3(0.3f, -1.2f, 4f), new Vector3(-7f, 2f, 0.5f) })
-        {
-            Vector3 back = inverse.MultiplyPoint3x4(m.MultiplyPoint3x4(point));
-            Assert.Equal(point.x, back.x, 4);
-            Assert.Equal(point.y, back.y, 4);
-            Assert.Equal(point.z, back.z, 4);
-        }
+        Assert.Equal(Vector3.Zero, SegmentMath.Direction(Vector3.Zero));
+        Assert.Equal(new Vector3(0f, -1f, 0f), SegmentMath.Direction(new Vector3(0f, -3f, 0f)));
     }
 
     [Fact]
     public void AabbOverlapIncludesTouchingEdges()
     {
-        Assert.True(SegmentMath.AabbOverlap(Vector3.zero, Vector3.one, Vector3.one, new Vector3(2f, 2f, 2f)));
-        Assert.False(SegmentMath.AabbOverlap(Vector3.zero, Vector3.one, new Vector3(1.01f, 0f, 0f), new Vector3(2f, 1f, 1f)));
+        Assert.True(SegmentMath.AabbOverlap(Vector3.Zero, Vector3.One, Vector3.One, new Vector3(2f, 2f, 2f)));
+        Assert.False(SegmentMath.AabbOverlap(Vector3.Zero, Vector3.One, new Vector3(1.01f, 0f, 0f), new Vector3(2f, 1f, 1f)));
     }
 }

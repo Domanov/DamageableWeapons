@@ -5,8 +5,8 @@ using System.Runtime.CompilerServices;
 
 namespace DamageableWeapons.Client.Diagnostics;
 
-// Mono compiles a method the first time it runs, and static setup (Harmony field accessors) runs on first use; together
-// that cost ~12 ms on the first gun hit of a raid. Doing it all once in the main menu keeps raids free of that hitch.
+// A method is compiled the first time it runs and static setup runs on first use; on 4.1 that cost ~12 ms on the first gun
+// hit of a raid. Doing it all once in the main menu keeps raids free of that hitch.
 internal static class Warmup
 {
     private const BindingFlags AllDeclared =

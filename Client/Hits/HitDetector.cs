@@ -2,23 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using DamageableWeapons.Client.Diagnostics;
+using DamageableWeapons.Client.Maths;
 using DamageableWeapons.Client.Network;
 using DamageableWeapons.Client.Parts;
 using DamageableWeapons.Client.Targets;
 using DamageableWeapons.Client.Visuals;
 using EFT.Ballistics;
 using EFT.InventoryLogic;
-using UnityEngine;
 using Random = UnityEngine.Random;
+using Vector3 = System.Numerics.Vector3;
 
 namespace DamageableWeapons.Client.Hits;
-
-internal enum HitSource : byte
-{
-    Bullet,
-    Fragment,
-    Blast,
-}
 
 // Runs for every simulation step of every projectile. The common case (nothing near the segment) leaves after two box
 // tests; everything that costs more than a few comparisons happens only after a target's sphere is hit.
@@ -52,7 +46,7 @@ internal static class HitDetector
         // A bullet stopped by a wall must not hit a gun behind it.
         if (collided)
         {
-            to = shot.HitPoint;
+            to = shot.HitPoint.ToNumerics();
         }
 
         Vector3 min = Vector3.Min(from, to);
@@ -110,7 +104,7 @@ internal static class HitDetector
         // A bullet starts inside its shooter's own barrel, so the shooter's guns are skipped for bullets; grenade fragments
         // carry the thrower's id too, but a grenade can damage its thrower's guns.
         if (target.Owner != null
-            && ((shot.PlayerProfileID == target.Owner.ProfileId && SourceOf(shot) == HitSource.Bullet) || (target.Owner.IsYourPlayer && !Settings.AffectMainPlayer)))
+            && ((shot.PlayerRaidId == target.Owner.RaidId && SourceOf(shot) == HitSource.Bullet) || (target.Owner.IsYourPlayer && !Settings.AffectMainPlayer)))
         {
             return;
         }
@@ -138,8 +132,9 @@ internal static class HitDetector
         }
 
         PerfCounters.NarrowTests++;
-        Vector3 a = target.ToLocal.MultiplyPoint3x4(from);
-        Vector3 d = target.ToLocal.MultiplyPoint3x4(to) - a;
+        Affine toLocal = target.ToLocal;
+        Vector3 a = toLocal.Point(from);
+        Vector3 d = toLocal.Point(to) - a;
         PartModel model = target.Model;
 
         int best = -1;
@@ -198,8 +193,8 @@ internal static class HitDetector
         PartKind kind = model.Kinds[hit.Part];
         Vector3 d = hit.LocalDelta;
         point = from + (to - from) * hit.Enter;
-        Vector3 localNormal = hit.Axis < 0 ? -d.normalized : Axis(hit.Axis, d[hit.Axis] > 0f ? -1f : 1f);
-        Vector3 normal = target.ToWorld.MultiplyVector(localNormal).normalized;
+        Vector3 localNormal = hit.Axis < 0 ? -SegmentMath.Direction(d) : Axis(hit.Axis, d[hit.Axis] > 0f ? -1f : 1f);
+        Vector3 normal = SegmentMath.Direction(target.ToWorld.Direction(localNormal));
 
         HitDedup.Remember(shot, target.Weapon);
         if (ModLog.IsOn(VerboseCategory.Hits))
@@ -214,8 +209,8 @@ internal static class HitDetector
             Damage(shot, target, kind, source, d, hit.Axis, model.Multiplier(hit.Part));
         }
 
-        ImpactEffects.Play(shot, target, kind, point, normal);
-        ArmorOutcome armor = GunArmor.Apply(shot, kind);
+        ImpactEffects.Play(target, kind, point, normal, SegmentMath.Direction(to - from));
+        ArmorOutcome armor = ShotArmor.Apply(shot, kind);
         if (armor.Stopped || armor.DamageFactor < 1f)
         {
             RaidStats.NoteArmor(armor.Stopped);
@@ -272,16 +267,16 @@ internal static class HitDetector
 
             Vector3 center = (model.Mins[p] + model.Maxs[p]) * 0.5f;
             Vector3 size = model.Maxs[p] - model.Mins[p];
-            float t = Mathf.Clamp01(Vector3.Dot(center - a, d) / Mathf.Max(d.sqrMagnitude, Epsilon));
+            float t = Math.Clamp(Vector3.Dot(center - a, d) / MathF.Max(d.LengthSquared(), Epsilon), 0f, 1f);
             float miss = Vector3.Distance(a + d * t, center);
             text.Append(FormattableString.Invariant($" barrel#{p} c={Cm(center)} size={Cm(size)} pass={miss * 100f:F1}cm;"));
         }
 
         Vector3 entry = a + d * enter;
-        ModLog.V(VerboseCategory.Hits, $"geometry {Names.Weapon(target.Weapon)}: hit {model.Kinds[best]}#{best} at {Cm(entry)} dir={Cm(d.normalized * 0.01f)}{text}");
+        ModLog.V(VerboseCategory.Hits, $"geometry {Names.Weapon(target.Weapon)}: hit {model.Kinds[best]}#{best} at {Cm(entry)} dir={Cm(SegmentMath.Direction(d) * 0.01f)}{text}");
     }
 
-    private static string Cm(Vector3 v) => FormattableString.Invariant($"({v.x * 100f:F1},{v.y * 100f:F1},{v.z * 100f:F1})");
+    private static string Cm(Vector3 v) => FormattableString.Invariant($"({v.X * 100f:F1},{v.Y * 100f:F1},{v.Z * 100f:F1})");
 
     // Explosion fragments get a fragment number and have no parent shot (a bullet breaking up in a body does have one).
     // Shotgun pellets also get one (pellet index x 2, BallisticsCalculator.CreateMultiProjectileShot) but come from

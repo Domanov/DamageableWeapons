@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using DamageableWeapons.Client.Diagnostics;
-using UnityEngine;
 using static DamageableWeapons.Client.Network.Constants.FikaBridgeLoader;
 
 namespace DamageableWeapons.Client.Network;
@@ -11,7 +10,7 @@ namespace DamageableWeapons.Client.Network;
 // types can't resolve and every mod that lists all types (HarmonyX's TypeByName among them) would log errors on it.
 internal static class FikaBridgeLoader
 {
-    internal static void Load(string pluginFolder, GameObject host)
+    internal static void Load(string pluginFolder)
     {
         string path = Path.Combine(pluginFolder, FileBridge);
         if (!File.Exists(path))
@@ -23,7 +22,7 @@ internal static class FikaBridgeLoader
         try
         {
             Type entry = Assembly.LoadFrom(path).GetType(TypeBridge, true);
-            entry.GetMethod(MethodStart, BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { host });
+            entry.GetMethod(MethodStart, BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
             NetLink.BridgeLoaded = true;
         }
         catch (Exception exception)

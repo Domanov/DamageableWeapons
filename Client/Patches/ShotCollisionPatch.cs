@@ -3,9 +3,10 @@ using System.Diagnostics;
 using System.Reflection;
 using DamageableWeapons.Client.Diagnostics;
 using DamageableWeapons.Client.Hits;
+using DamageableWeapons.Client.Maths;
 using EFT.Ballistics;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace DamageableWeapons.Client.Patches;
@@ -30,10 +31,10 @@ public class ShotCollisionPatch : ModulePatch
         long start = Settings.PerfCounters ? Stopwatch.GetTimestamp() : 0;
         try
         {
-            if (HitDetector.OnSegment(__instance, prevPosition, nextPosition, __result, out Vector3 stopPoint))
+            if (HitDetector.OnSegment(__instance, prevPosition.ToNumerics(), nextPosition.ToNumerics(), __result, out System.Numerics.Vector3 stopPoint))
             {
                 __result = false;
-                __instance._currentPosition = stopPoint;
+                __instance._currentPosition = stopPoint.ToUnity();
                 __instance.AmmoLifeTime = __instance.TimeSinceShot - 1f;
             }
         }

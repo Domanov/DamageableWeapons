@@ -11,7 +11,6 @@ using Fika.Core.Modding;
 using Fika.Core.Modding.Events;
 using Fika.Core.Networking;
 using Fika.Core.Networking.LiteNetLib;
-using UnityEngine;
 
 namespace DamageableWeapons.Fika;
 
@@ -28,7 +27,7 @@ public static class Bridge
     private static bool _versionWarned;
 
     // Called by DamageableWeapons.Client through reflection.
-    public static void Start(GameObject host)
+    public static void Start()
     {
         NetLink.IsObservedBot = player => player is FikaPlayer fikaPlayer && fikaPlayer.IsObservedAI;
         NetLink.NetIdOf = player => player is FikaPlayer fikaPlayer ? fikaPlayer.NetId : 0;

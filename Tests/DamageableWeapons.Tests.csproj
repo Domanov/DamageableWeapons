@@ -1,28 +1,33 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
-    <RollForward>Major</RollForward>
     <Nullable>enable</Nullable>
-    <FikaGamePath Condition="'$(FikaGamePath)' == ''">C:\Games\Fika4</FikaGamePath>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <Reference Include="Fika.Core" HintPath="$(FikaCorePath)" Private="True" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- Game types need the IL2CPP runtime, so only the sources without them are compiled in. -->
   <ItemGroup>
-    <ProjectReference Include="..\Client\DamageableWeapons.Client.csproj" />
-    <ProjectReference Include="..\Fika\DamageableWeapons.Fika.csproj" />
-    <Reference Include="Fika.Core" HintPath="$(FikaGamePath)\BepInEx\plugins\Fika\Fika.Core.dll" Private="True" />
-    <Reference Include="Assembly-CSharp" HintPath="$(HollowedPath)" Private="True" />
-    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedPath)\UnityEngine.CoreModule.dll" Private="True" />
-    <Reference Include="Newtonsoft.Json" HintPath="$(ManagedPath)\Newtonsoft.Json.dll" Private="True" />
+    <Compile Include="..\Client\Hits\GunArmor.cs" Link="Client\GunArmor.cs" />
+    <Compile Include="..\Client\Hits\HitDamage.cs" Link="Client\HitDamage.cs" />
+    <Compile Include="..\Client\Hits\HitSource.cs" Link="Client\HitSource.cs" />
+    <Compile Include="..\Client\Hits\SegmentMath.cs" Link="Client\SegmentMath.cs" />
+    <Compile Include="..\Client\Maths\Affine.cs" Link="Client\Affine.cs" />
+    <Compile Include="..\Client\Network\OwnershipRules.cs" Link="Client\OwnershipRules.cs" />
+    <Compile Include="..\Client\Parts\Constants.cs" Link="Client\PartsConstants.cs" />
+    <Compile Include="..\Client\Parts\OverrideFile.cs" Link="Client\OverrideFile.cs" />
+    <Compile Include="..\Client\Parts\PartKind.cs" Link="Client\PartKind.cs" />
+    <Compile Include="..\Client\Targets\TargetKind.cs" Link="Client\TargetKind.cs" />
+    <Compile Include="..\Fika\Packets.cs" Link="Fika\Packets.cs" />
   </ItemGroup>
 </Project>

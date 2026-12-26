@@ -8,6 +8,7 @@ using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
 using UnityEngine;
+using Vector3 = System.Numerics.Vector3;
 
 namespace DamageableWeapons.Client.Targets;
 
@@ -18,7 +19,7 @@ internal static class WeaponTargets
 {
     private const int HashCheckInterval = 30;
     private const int SweepInterval = 600;
-    private const int ScanBudget = 128;
+    private const int ScanBudget = 32;
     private const float ScanPauseSeconds = 1f;
     private const float CorpseSettleSeconds = 6f;
     private const float CorpseSlungDelay = 1f;
@@ -200,7 +201,7 @@ internal static class WeaponTargets
             return;
         }
 
-        List<Player> players = world.AllAlivePlayersList;
+        Il2CppSystem.Collections.Generic.List<Player> players = world.AllAlivePlayersList;
         for (int i = 0; i < players.Count; i++)
         {
             Player player = players[i];
@@ -263,7 +264,7 @@ internal static class WeaponTargets
             }
         }
 
-        if (player.IsAI && DisabledWeapons.Contains(weapon.Id))
+        if (DisabledWeapons.Any && player.IsAI && DisabledWeapons.Contains(weapon.Id))
         {
             BotSwitch.Retry(player);
         }
@@ -378,7 +379,7 @@ internal static class WeaponTargets
     private static void ScanLoot()
     {
         GameWorld world = Singleton<GameWorld>.Instance;
-        List<IKillable> loot = world?.LootList;
+        Il2CppSystem.Collections.Generic.List<IKillable> loot = world?.LootList;
         if (loot == null || loot.Count == 0)
         {
             return;

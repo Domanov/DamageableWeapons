@@ -3,7 +3,7 @@ using System.Reflection;
 using DamageableWeapons.Client.Diagnostics;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace DamageableWeapons.Client.Patches;
 
@@ -26,9 +26,11 @@ public class GameStartedPatch : ModulePatch
 }
 
 // Leaving a raid destroys the world with the scene (OnDestroy); Dispose only runs when the next map or the hideout loads.
+// ClientGameWorld is the base of every raid world. GameWorld.OnDestroy is empty and shares its compiled body with
+// thousands of other methods, so it must not be patched.
 public class GameWorldDestroyPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnDestroy));
+    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(ClientGameWorld), nameof(ClientGameWorld.OnDestroy));
 
     [PatchPrefix]
     public static void PatchPrefix()

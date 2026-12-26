@@ -1,20 +1,14 @@
 using System;
 using DamageableWeapons.Client.Diagnostics;
+using DamageableWeapons.Client.Maths;
 using DamageableWeapons.Client.Parts;
 using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
 using UnityEngine;
+using Vector3 = System.Numerics.Vector3;
 
 namespace DamageableWeapons.Client.Targets;
-
-internal enum TargetKind : byte
-{
-    InHands,
-    Slung,
-    Ground,
-    Corpse,
-}
 
 // One gun model in the world. Owner is set only while a living player carries it (hands or back).
 // The box model is built lazily, the first time something comes close, except for guns in hands.
@@ -43,8 +37,8 @@ internal sealed class TrackedGun
     internal ulong Hash;
     internal int HashFrame;
 
-    internal Matrix4x4 ToWorld;
-    private Matrix4x4 _toLocal;
+    internal Affine ToWorld;
+    private Affine _toLocal;
     private bool _toLocalValid;
     internal Vector3 Center;
     internal float Radius;
@@ -119,33 +113,33 @@ internal sealed class TrackedGun
     {
         if (Model != null && Reference != null)
         {
-            ToWorld = Reference.localToWorldMatrix;
+            ToWorld = Reference.localToWorldMatrix.ToAffine();
             _toLocalValid = false;
-            Center = ToWorld.MultiplyPoint3x4(Model.SphereCenter);
-            Radius = Model.SphereRadius * MaxScale(ToWorld) * SphereMargin;
+            Center = ToWorld.Point(Model.SphereCenter);
+            Radius = Model.SphereRadius * ToWorld.MaxScale() * SphereMargin;
             return;
         }
 
         if (Loot != null && Loot._boundCollider != null)
         {
             Bounds bounds = Loot._boundCollider.bounds;
-            Center = bounds.center;
-            Radius = bounds.extents.magnitude * SphereMargin;
+            Center = bounds.m_Center.ToNumerics();
+            Radius = bounds.m_Extents.ToNumerics().Length() * SphereMargin;
             return;
         }
 
-        Center = Root.position;
+        Center = Root.position.ToNumerics();
         Radius = RoughRadius;
     }
 
     // Only needed once a bullet passes the sphere test, so the inverse is worked out then, not on every placement.
-    internal Matrix4x4 ToLocal
+    internal Affine ToLocal
     {
         get
         {
             if (!_toLocalValid)
             {
-                _toLocal = Hits.SegmentMath.AffineInverse(ToWorld);
+                _toLocal = ToWorld.Inverse();
                 _toLocalValid = true;
             }
 
@@ -193,12 +187,4 @@ internal sealed class TrackedGun
         TargetKind.Corpse => Corpse != null && Corpse.ItemInHands.Value == Weapon && Root != null,
         _ => Root != null,
     };
-
-    private static float MaxScale(Matrix4x4 m)
-    {
-        float x = new Vector3(m.m00, m.m10, m.m20).sqrMagnitude;
-        float y = new Vector3(m.m01, m.m11, m.m21).sqrMagnitude;
-        float z = new Vector3(m.m02, m.m12, m.m22).sqrMagnitude;
-        return Mathf.Sqrt(Mathf.Max(x, Mathf.Max(y, z)));
-    }
 }

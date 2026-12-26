@@ -2,28 +2,26 @@ using System;
 using System.Reflection;
 using DamageableWeapons.Client.Diagnostics;
 using DamageableWeapons.Client.Hits;
+using DamageableWeapons.Client.Maths;
 using DamageableWeapons.Client.Targets;
 using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
-using static DamageableWeapons.Client.Patches.Constants.CorpseInitPatch;
 
 namespace DamageableWeapons.Client.Patches;
 
 // A dead player's gun in hands stays on the corpse: Player.CreateCorpse hands its slot map and ItemInHands to Init.
 public class CorpseInitPatch : ModulePatch
 {
-    private static readonly AccessTools.FieldRef<Corpse, PlayerBody> BodyField = AccessTools.FieldRefAccess<Corpse, PlayerBody>(FieldPlayerBody);
-
     // Corpse.Init has an overload inherited from LootItem, so the parameter list picks the corpse's own.
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Corpse), nameof(Corpse.Init), new[]
     {
         typeof(string), typeof(InventoryEquipment), typeof(BodyCustomization), typeof(bool), typeof(GameWorld), typeof(EPlayerSide),
         typeof(Vector3), typeof(Transform), typeof(bool), typeof(Diz.Binding.BindableState<Item>), typeof(bool),
-        typeof(ContainerCollectionView), typeof(MongoID),
+        typeof(ContainerCollectionView), typeof(MongoID), typeof(bool),
     });
 
     [PatchPostfix]
@@ -36,7 +34,7 @@ public class CorpseInitPatch : ModulePatch
 
         try
         {
-            WeaponTargets.AddCorpse(__instance, itemInHands?.Value, containerCollectionView, BodyField(__instance));
+            WeaponTargets.AddCorpse(__instance, itemInHands?.Value, containerCollectionView, __instance.PlayerBody);
         }
         catch (Exception exception)
         {
@@ -60,7 +58,7 @@ public class ExplosionPatch : ModulePatch
 
         try
         {
-            BlastDamage.Apply(explosionPosition, grenadeItem.MaxExplosionDistance);
+            BlastDamage.Apply(explosionPosition.ToNumerics(), grenadeItem.MaxExplosionDistance);
         }
         catch (Exception exception)
         {

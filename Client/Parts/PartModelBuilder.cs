@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
 using DamageableWeapons.Client.Diagnostics;
+using DamageableWeapons.Client.Maths;
 using DamageableWeapons.Client.Targets;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
+using Vector3 = System.Numerics.Vector3;
 using static DamageableWeapons.Client.Parts.Constants.PartModelBuilder;
 
 namespace DamageableWeapons.Client.Parts;
@@ -25,7 +28,7 @@ internal static class PartModelBuilder
     private const ulong SlotMapSalt = 0xC2B2AE3D27D4EB4FUL;
 
     private static readonly Dictionary<ulong, PartModel> Cache = new();
-    private static readonly List<MeshFilter> Meshes = new();
+    private static readonly Il2CppSystem.Collections.Generic.List<MeshFilter> Meshes = new();
     private static readonly Dictionary<Transform, int> Owners = new();
     private static readonly List<PartKind> Kinds = new();
     private static readonly List<Vector3> Mins = new();
@@ -114,14 +117,14 @@ internal static class PartModelBuilder
                 continue;
             }
 
-            PartKind kind = Overrides.Kind(item, PartKinds.Classify(item));
+            PartKind kind = Overrides.Kind(item, PartClassifier.Classify(item));
             Owners[owner] = AddPart(kind, Overrides.Multiplier(item));
             Bores[Bores.Count - 1] = kind == PartKind.Barrel && item is not MuzzleMod && item is not Gasblock;
             dump?.AppendLine(Inv($"  slot part #{Kinds.Count - 1}: {Names.Template(item)} ({item.GetType().Name}) → {Kinds[Kinds.Count - 1]}"));
         }
 
         ClearParts();
-        Matrix4x4 toRoot = reference.worldToLocalMatrix;
+        Affine toRoot = reference.worldToLocalMatrix.ToAffine();
         int outside = 0;
         root.GetComponentsInChildren(false, Meshes);
         for (int i = 0; i < Meshes.Count; i++)
@@ -139,7 +142,7 @@ internal static class PartModelBuilder
                 continue;
             }
 
-            Encapsulate(FindOwner(filter.transform, root), mesh.bounds, toRoot * filter.transform.localToWorldMatrix);
+            Encapsulate(FindOwner(filter.transform, root), mesh.bounds, toRoot * filter.transform.localToWorldMatrix.ToAffine());
         }
 
         Meshes.Clear();
@@ -154,7 +157,7 @@ internal static class PartModelBuilder
         {
             if (fireport != null && Filled[0])
             {
-                AddFireportBarrel(toRoot.MultiplyPoint3x4(fireport.position));
+                AddFireportBarrel(toRoot.Point(fireport.position.ToNumerics()));
                 fallbacks |= ModelFallback.FireportBarrel;
             }
             else
@@ -186,7 +189,7 @@ internal static class PartModelBuilder
             for (int i = 0; i < model.Count; i++)
             {
                 Vector3 size = model.Maxs[i] - model.Mins[i];
-                dump.AppendLine(Inv($"  box {i}: {model.Kinds[i]} size {size.x * 100f:F1} x {size.y * 100f:F1} x {size.z * 100f:F1} cm"));
+                dump.AppendLine(Inv($"  box {i}: {model.Kinds[i]} size {size.X * 100f:F1} x {size.Y * 100f:F1} x {size.Z * 100f:F1} cm"));
             }
         }
 
@@ -232,15 +235,16 @@ internal static class PartModelBuilder
         }
     }
 
-    private static void CollectByName(Slot[] slots)
+    private static void CollectByName(Il2CppReferenceArray<Slot> slots)
     {
         if (slots == null)
         {
             return;
         }
 
-        foreach (Slot slot in slots)
+        for (int i = 0; i < slots.Length; i++)
         {
+            Slot slot = slots[i];
             Item item = slot.ContainedItem;
             if (item == null || item is Ammo || !BonesByName.TryGetValue(slot.ID, out Transform bone))
             {
@@ -311,8 +315,8 @@ internal static class PartModelBuilder
         Kinds.Add(kind);
         Multipliers.Add(multiplier);
         Bores.Add(false);
-        Mins.Add(Vector3.zero);
-        Maxs.Add(Vector3.zero);
+        Mins.Add(Vector3.Zero);
+        Maxs.Add(Vector3.Zero);
         Filled.Add(false);
         return Kinds.Count - 1;
     }
@@ -331,24 +335,24 @@ internal static class PartModelBuilder
         return 0;
     }
 
-    private static void Encapsulate(int part, Bounds bounds, Matrix4x4 toRoot)
+    private static void Encapsulate(int part, Bounds bounds, in Affine toRoot)
     {
-        Vector3 c = bounds.center;
-        Vector3 e = bounds.extents;
-        Corners[0] = new Vector3(c.x - e.x, c.y - e.y, c.z - e.z);
-        Corners[1] = new Vector3(c.x + e.x, c.y - e.y, c.z - e.z);
-        Corners[2] = new Vector3(c.x - e.x, c.y + e.y, c.z - e.z);
-        Corners[3] = new Vector3(c.x + e.x, c.y + e.y, c.z - e.z);
-        Corners[4] = new Vector3(c.x - e.x, c.y - e.y, c.z + e.z);
-        Corners[5] = new Vector3(c.x + e.x, c.y - e.y, c.z + e.z);
-        Corners[6] = new Vector3(c.x - e.x, c.y + e.y, c.z + e.z);
-        Corners[7] = new Vector3(c.x + e.x, c.y + e.y, c.z + e.z);
+        Vector3 c = bounds.m_Center.ToNumerics();
+        Vector3 e = bounds.m_Extents.ToNumerics();
+        Corners[0] = new Vector3(c.X - e.X, c.Y - e.Y, c.Z - e.Z);
+        Corners[1] = new Vector3(c.X + e.X, c.Y - e.Y, c.Z - e.Z);
+        Corners[2] = new Vector3(c.X - e.X, c.Y + e.Y, c.Z - e.Z);
+        Corners[3] = new Vector3(c.X + e.X, c.Y + e.Y, c.Z - e.Z);
+        Corners[4] = new Vector3(c.X - e.X, c.Y - e.Y, c.Z + e.Z);
+        Corners[5] = new Vector3(c.X + e.X, c.Y - e.Y, c.Z + e.Z);
+        Corners[6] = new Vector3(c.X - e.X, c.Y + e.Y, c.Z + e.Z);
+        Corners[7] = new Vector3(c.X + e.X, c.Y + e.Y, c.Z + e.Z);
 
-        Vector3 min = toRoot.MultiplyPoint3x4(Corners[0]);
+        Vector3 min = toRoot.Point(Corners[0]);
         Vector3 max = min;
         for (int i = 1; i < Corners.Length; i++)
         {
-            Vector3 p = toRoot.MultiplyPoint3x4(Corners[i]);
+            Vector3 p = toRoot.Point(Corners[i]);
             min = Vector3.Min(min, p);
             max = Vector3.Max(max, p);
         }
@@ -376,13 +380,13 @@ internal static class PartModelBuilder
             }
 
             Vector3 size = Maxs[i] - Mins[i];
-            bool tooBig = size.x > MaxBoxSize || size.y > MaxBoxSize || size.z > MaxBoxSize;
-            bool degenerate = size.x < MinBoxSize && size.y < MinBoxSize && size.z < MinBoxSize;
+            bool tooBig = size.X > MaxBoxSize || size.Y > MaxBoxSize || size.Z > MaxBoxSize;
+            bool degenerate = size.X < MinBoxSize && size.Y < MinBoxSize && size.Z < MinBoxSize;
             if (tooBig || degenerate)
             {
                 Filled[i] = false;
                 dropped++;
-                dump?.AppendLine(Inv($"  dropped part #{i} ({Kinds[i]}): {(tooBig ? "too big" : "degenerate")}, size {size.x:F3} x {size.y:F3} x {size.z:F3} m"));
+                dump?.AppendLine(Inv($"  dropped part #{i} ({Kinds[i]}): {(tooBig ? "too big" : "degenerate")}, size {size.X:F3} x {size.Y:F3} x {size.Z:F3} m"));
             }
         }
 
@@ -411,18 +415,18 @@ internal static class PartModelBuilder
         Vector3 receiverMin = Mins[0];
         Vector3 receiverMax = Maxs[0];
         Vector3 size = receiverMax - receiverMin;
-        int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+        int axis = size.X >= size.Y && size.X >= size.Z ? 0 : size.Y >= size.Z ? 1 : 2;
         float center = (receiverMin[axis] + receiverMax[axis]) * 0.5f;
         float back = center >= fireport[axis] ? 1f : -1f;
-        float length = Mathf.Clamp(size[axis] * BarrelLengthShare, BarrelMinLength, BarrelMaxLength);
-        float cross = Mathf.Min(size[(axis + 1) % 3], size[(axis + 2) % 3]);
-        float radius = Mathf.Clamp(cross * BarrelRadiusShare, BarrelMinRadius, BarrelMaxRadius);
+        float length = Math.Clamp(size[axis] * BarrelLengthShare, BarrelMinLength, BarrelMaxLength);
+        float cross = MathF.Min(size[(axis + 1) % 3], size[(axis + 2) % 3]);
+        float radius = Math.Clamp(cross * BarrelRadiusShare, BarrelMinRadius, BarrelMaxRadius);
 
         Vector3 min = fireport - new Vector3(radius, radius, radius);
         Vector3 max = fireport + new Vector3(radius, radius, radius);
         float end = fireport[axis] + back * length;
-        min[axis] = Mathf.Min(fireport[axis], end);
-        max[axis] = Mathf.Max(fireport[axis], end);
+        min[axis] = MathF.Min(fireport[axis], end);
+        max[axis] = MathF.Max(fireport[axis], end);
 
         int part = AddPart(PartKind.Barrel);
         Mins[part] = min;

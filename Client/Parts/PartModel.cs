@@ -1,5 +1,5 @@
 using System;
-using UnityEngine;
+using System.Numerics;
 
 namespace DamageableWeapons.Client.Parts;
 
@@ -44,7 +44,7 @@ internal sealed class PartModel
         }
 
         SphereCenter = (min + max) * 0.5f;
-        SphereRadius = (max - min).magnitude * 0.5f;
+        SphereRadius = (max - min).Length() * 0.5f;
     }
 
     internal int Count => Kinds.Length;

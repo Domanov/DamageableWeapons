@@ -54,7 +54,7 @@ internal static class NetLink
     internal static bool IsBot(Player player) => player != null && (player.IsAI || (IsObservedBot != null && IsObservedBot(player)));
 
     internal static bool Owns(Player owner) =>
-        OwnsRule(Active, IsServer, owner != null, owner != null && owner.IsYourPlayer, IsBot(owner));
+        OwnershipRules.Owns(Active, IsServer, owner != null, owner != null && owner.IsYourPlayer, IsBot(owner));
 
     internal static bool Decides(Shot shot, HitSource source, Player targetOwner)
     {
@@ -65,15 +65,8 @@ internal static class NetLink
 
         Player shooter = source == HitSource.Bullet ? shot.Player?.iPlayer as Player : null;
         bool humanBullet = shooter != null && !IsBot(shooter);
-        return DecidesRule(true, humanBullet, humanBullet && shooter.IsYourPlayer, Owns(targetOwner));
+        return OwnershipRules.Decides(true, humanBullet, humanBullet && shooter.IsYourPlayer, Owns(targetOwner));
     }
-
-    // The rules as plain functions, so they can be tested without game objects.
-    internal static bool OwnsRule(bool active, bool isServer, bool hasOwner, bool ownerIsYou, bool ownerIsBot) =>
-        !active || (hasOwner ? ownerIsYou || (isServer && ownerIsBot) : isServer);
-
-    internal static bool DecidesRule(bool active, bool humanBullet, bool shooterIsYou, bool ownsTarget) =>
-        !active || (humanBullet ? shooterIsYou : ownsTarget);
 
     internal static void Reset()
     {

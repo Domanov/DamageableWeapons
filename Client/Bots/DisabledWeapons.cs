@@ -9,9 +9,12 @@ internal static class DisabledWeapons
 {
     private static readonly HashSet<string> Ids = new(StringComparer.Ordinal);
 
+    // Reading an item id copies the string out of the game, so per-frame callers check this first.
+    internal static bool Any => Ids.Count > 0;
+
     internal static bool Add(string id) => Ids.Add(id);
 
-    internal static bool Contains(string id) => Ids.Count > 0 && Ids.Contains(id);
+    internal static bool Contains(string id) => Ids.Contains(id);
 
     internal static void Clear() => Ids.Clear();
 }

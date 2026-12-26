@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using DamageableWeapons.Client.Diagnostics;
+using DamageableWeapons.Client.Maths;
 using DamageableWeapons.Client.Network;
 using DamageableWeapons.Client.Targets;
 using UnityEngine;
+using Vector3 = System.Numerics.Vector3;
 
 namespace DamageableWeapons.Client.Hits;
 
@@ -69,5 +71,5 @@ internal static class BlastDamage
     // The same obstacle test the game uses when a grenade breaks lamps (LampController.TryToBlowUp): walls, floors, doors
     // and terrain shield a gun. Both ends are lifted a little so a grenade and a gun lying on the same floor don't graze it.
     private static bool Blocked(Vector3 explosion, Vector3 gun) =>
-        Physics.Linecast(explosion + Vector3.up * ExplosionLift, gun + Vector3.up * GunLift, LayersMaskController.GrenadeObstaclesColliderMask);
+        Physics.Linecast((explosion + Vector3.UnitY * ExplosionLift).ToUnity(), (gun + Vector3.UnitY * GunLift).ToUnity(), LayersMaskController.GrenadeObstaclesColliderMask);
 }

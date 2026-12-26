@@ -1,9 +1,11 @@
 using System;
+using DamageableWeapons.Client.Maths;
 using DamageableWeapons.Client.Parts;
 using DamageableWeapons.Client.Targets;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static DamageableWeapons.Client.Diagnostics.Constants.PartBoxDrawer;
+using Vector3 = System.Numerics.Vector3;
 
 namespace DamageableWeapons.Client.Diagnostics;
 
@@ -33,11 +35,11 @@ internal static class PartBoxDrawer
         _subscribed = enabled;
         if (enabled)
         {
-            Camera.onPostRender += Draw;
+            Camera.onPostRender += (Camera.CameraCallback)Draw;
         }
         else
         {
-            Camera.onPostRender -= Draw;
+            Camera.onPostRender -= (Camera.CameraCallback)Draw;
         }
     }
 
@@ -92,17 +94,14 @@ internal static class PartBoxDrawer
         }
 
         PartModel model = target.Model;
-        GL.PushMatrix();
-        GL.MultMatrix(target.ToWorld);
         GL.Begin(GL.LINES);
         for (int p = 0; p < model.Count; p++)
         {
             GL.Color(Colors[(int)model.Kinds[p]]);
-            Box(model.Mins[p], model.Maxs[p]);
+            Box(target.ToWorld, model.Mins[p], model.Maxs[p]);
         }
 
         GL.End();
-        GL.PopMatrix();
     }
 
     private static bool EnsureMaterial()
@@ -125,16 +124,16 @@ internal static class PartBoxDrawer
         return true;
     }
 
-    private static void Box(Vector3 min, Vector3 max)
+    private static void Box(in Affine toWorld, Vector3 min, Vector3 max)
     {
-        Vector3 a = new(min.x, min.y, min.z);
-        Vector3 b = new(max.x, min.y, min.z);
-        Vector3 c = new(max.x, max.y, min.z);
-        Vector3 d = new(min.x, max.y, min.z);
-        Vector3 e = new(min.x, min.y, max.z);
-        Vector3 f = new(max.x, min.y, max.z);
-        Vector3 g = new(max.x, max.y, max.z);
-        Vector3 h = new(min.x, max.y, max.z);
+        Vector3 a = toWorld.Point(new Vector3(min.X, min.Y, min.Z));
+        Vector3 b = toWorld.Point(new Vector3(max.X, min.Y, min.Z));
+        Vector3 c = toWorld.Point(new Vector3(max.X, max.Y, min.Z));
+        Vector3 d = toWorld.Point(new Vector3(min.X, max.Y, min.Z));
+        Vector3 e = toWorld.Point(new Vector3(min.X, min.Y, max.Z));
+        Vector3 f = toWorld.Point(new Vector3(max.X, min.Y, max.Z));
+        Vector3 g = toWorld.Point(new Vector3(max.X, max.Y, max.Z));
+        Vector3 h = toWorld.Point(new Vector3(min.X, max.Y, max.Z));
         Line(a, b); Line(b, c); Line(c, d); Line(d, a);
         Line(e, f); Line(f, g); Line(g, h); Line(h, e);
         Line(a, e); Line(b, f); Line(c, g); Line(d, h);
@@ -142,7 +141,7 @@ internal static class PartBoxDrawer
 
     private static void Line(Vector3 from, Vector3 to)
     {
-        GL.Vertex(from);
-        GL.Vertex(to);
+        GL.Vertex3(from.X, from.Y, from.Z);
+        GL.Vertex3(to.X, to.Y, to.Z);
     }
 }

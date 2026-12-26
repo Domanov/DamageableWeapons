@@ -1,6 +1,5 @@
+using System;
 using DamageableWeapons.Client.Parts;
-using EFT.Ballistics;
-using UnityEngine;
 
 namespace DamageableWeapons.Client.Hits;
 
@@ -27,7 +26,7 @@ internal static class GunArmor
     private const float PenetrationLossShare = 0.5f;
     private const float DamageLossShare = 0.6f;
     private const float SpeedLossShare = 0.4f;
-    private const float MinPenetration = 1f;
+    internal const float MinPenetration = 1f;
 
     // Penetration points, indexed by PartKind: Receiver, Barrel, Handguard, Magazine, Stock, Attachment.
     private static readonly float[] Resistance = { 25f, 30f, 8f, 10f, 5f, 3f };
@@ -48,24 +47,10 @@ internal static class GunArmor
             return outcome;
         }
 
-        float ratio = Mathf.Clamp01(resistance / Mathf.Max(penetration, MinPenetration));
+        float ratio = Math.Clamp(resistance / MathF.Max(penetration, MinPenetration), 0f, 1f);
         outcome.PenetrationLoss = resistance * PenetrationLossShare;
         outcome.DamageFactor = 1f - ratio * DamageLossShare;
         outcome.SpeedFactor = 1f - ratio * SpeedLossShare;
-        return outcome;
-    }
-
-    internal static ArmorOutcome Apply(Shot shot, PartKind part)
-    {
-        ArmorOutcome outcome = Compute(shot.PenetrationPower, ResistanceOf(part) * Settings.GunArmorStrength, Settings.GunArmor);
-        if (!outcome.Stopped && outcome.DamageFactor < 1f)
-        {
-            shot.PenetrationPower = Mathf.Max(shot.PenetrationPower - outcome.PenetrationLoss, MinPenetration);
-            shot.Damage *= outcome.DamageFactor;
-            shot.ArmorDamage *= outcome.DamageFactor;
-            shot._currentVelocity *= outcome.SpeedFactor;
-        }
-
         return outcome;
     }
 }
