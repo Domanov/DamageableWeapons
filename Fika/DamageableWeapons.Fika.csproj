@@ -5,7 +5,7 @@
     <RootNamespace>DamageableWeapons.Fika</RootNamespace>
     <ModAuthor>DMNV</ModAuthor>
     <ModName>DamageableWeapons</ModName>
-    <Version>0.8.1</Version>
+    <Version>2.0.0</Version>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDependencyFile>false</GenerateDependencyFile>
