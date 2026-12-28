@@ -28,6 +28,8 @@ internal static class BlastDamage
         }
 
         Vector3 extent = new(radius, radius, radius);
+        // Left over only if the last pass threw.
+        Nearby.Clear();
         StaticGrid.Query(position - extent, position + extent, Nearby);
         foreach (TrackedGun target in Nearby)
         {

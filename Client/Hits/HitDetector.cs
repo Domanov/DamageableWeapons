@@ -67,6 +67,8 @@ internal static class HitDetector
             }
         }
 
+        // Left over only if the last pass threw.
+        Nearby.Clear();
         StaticGrid.Query(min, max, Nearby);
         for (int i = 0; i < Nearby.Count; i++)
         {
