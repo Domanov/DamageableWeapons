@@ -28,6 +28,7 @@ internal static class PerfCounters
     private static float _windowStart;
     private static long _raidTicks;
     private static long _raidMaxFrame;
+    private static float _raidMaxTime;
     private static int _raidFrames;
     private static float _overlayTime;
     private static string _overlay = string.Empty;
@@ -51,7 +52,12 @@ internal static class PerfCounters
         _windowMaxFrame = Math.Max(_windowMaxFrame, _frameTicks);
         _windowFrames++;
         _raidTicks += _frameTicks;
-        _raidMaxFrame = Math.Max(_raidMaxFrame, _frameTicks);
+        if (_frameTicks > _raidMaxFrame)
+        {
+            _raidMaxFrame = _frameTicks;
+            _raidMaxTime = Time.time - Raid.StartTime;
+        }
+
         _raidFrames++;
         _frameTicks = 0;
 
@@ -81,7 +87,7 @@ internal static class PerfCounters
     internal static string RaidSummary() =>
         _raidFrames == 0
             ? "timing off"
-            : FormattableString.Invariant($"avg {Ms(_raidTicks, _raidFrames):F3} ms/frame, max {Ms(_raidMaxFrame, 1):F3} ms over {_raidFrames} frames");
+            : FormattableString.Invariant($"avg {Ms(_raidTicks, _raidFrames):F3} ms/frame, max {Ms(_raidMaxFrame, 1):F3} ms at t={_raidMaxTime:F1} over {_raidFrames} frames");
 
     internal static void Reset()
     {
@@ -89,6 +95,7 @@ internal static class PerfCounters
         _frameTicks = 0;
         _raidTicks = 0;
         _raidMaxFrame = 0;
+        _raidMaxTime = 0f;
         _raidFrames = 0;
         ResetWindow(Time.realtimeSinceStartup);
     }
