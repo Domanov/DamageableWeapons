@@ -86,6 +86,14 @@ internal static class WeaponTargets
         Refresh(frame);
     }
 
+    // Places the guns once at raid start and keeps snapshots running for the next seconds, so the guns in hands are modelled
+    // a few per frame before anyone shoots.
+    internal static void Prewarm()
+    {
+        _demandTime = Time.time;
+        Refresh(Time.frameCount);
+    }
+
     // Skipped while nobody shot for a few seconds; the first bullet after a quiet spell refreshes in Update instead.
     internal static void Snapshot()
     {

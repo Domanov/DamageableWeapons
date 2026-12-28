@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using DamageableWeapons.Client.Targets;
 
 namespace DamageableWeapons.Client.Diagnostics;
 
@@ -11,6 +12,8 @@ internal static class Warmup
 {
     private const BindingFlags AllDeclared =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+
+    private static bool _calledMethodsDone;
 
     internal static void Run()
     {
@@ -52,7 +55,39 @@ internal static class Warmup
             }
         }
 
-        double ms = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
-        ModLog.Info($"Warmup: {methods} methods compiled in {ms:F0} ms{(failed > 0 ? $", {failed} skipped" : string.Empty)}");
+        ModLog.Info($"Warmup: {methods} methods compiled in {MsSince(start):F0} ms{(failed > 0 ? $", {failed} skipped" : string.Empty)}");
     }
+
+    // The game's methods are native: the first use of each class looks up all its methods, and each first call compiles a
+    // wrapper. Left alone, that all lands on the first shot of the session. It runs at raid start, not in the menu,
+    // because it can also run the game class's own static setup, which may need a loaded game.
+    internal static void BeforeFirstShot()
+    {
+        long start = Stopwatch.GetTimestamp();
+        int methods = 0;
+        int failed = 0;
+        if (!_calledMethodsDone)
+        {
+            _calledMethodsDone = true;
+            foreach (MethodBase method in ReferencedMethods.Of(typeof(Warmup).Module))
+            {
+                try
+                {
+                    ReferencedMethods.Prepare(method);
+                    methods++;
+                }
+                catch (Exception)
+                {
+                    failed++;
+                }
+            }
+        }
+
+        double methodsMs = MsSince(start);
+        long gunsStart = Stopwatch.GetTimestamp();
+        WeaponTargets.Prewarm();
+        ModLog.Info($"Raid warmup: {methods} called methods in {methodsMs:F0} ms{(failed > 0 ? $", {failed} skipped" : string.Empty)}, guns in {MsSince(gunsStart):F0} ms");
+    }
+
+    private static double MsSince(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
 }
