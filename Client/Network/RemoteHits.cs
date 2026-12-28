@@ -2,6 +2,7 @@ using System;
 using Comfort.Common;
 using DamageableWeapons.Client.Diagnostics;
 using DamageableWeapons.Client.Hits;
+using DamageableWeapons.Client.Targets;
 using EFT;
 using EFT.InventoryLogic;
 
@@ -29,7 +30,7 @@ internal static class RemoteHits
                 }
             }
 
-            if (!NetLink.Owns(owner) || Find(message.WeaponId) is not Weapon weapon)
+            if (!NetLink.Owns(owner) || !AllowedHere(owner, message.Kind) || Find(message.WeaponId) is not Weapon weapon)
             {
                 return;
             }
@@ -72,6 +73,12 @@ internal static class RemoteHits
             FeatureGuard.Fail(Feature.Hits, exception);
         }
     }
+
+    // The machine that decided the hit only knows its own settings; the gun owner's settings are checked here.
+    private static bool AllowedHere(Player owner, TargetKind kind) =>
+        Settings.Enabled
+        && (owner == null || !owner.IsYourPlayer || Settings.AffectMainPlayer)
+        && (kind is not (TargetKind.Ground or TargetKind.Corpse) || Settings.WorldGuns);
 
     // Item ids are the same on every machine in a Fika raid; the world lookup covers loot and every player's inventory.
     private static Item Find(string id)
