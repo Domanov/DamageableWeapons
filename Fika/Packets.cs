@@ -60,6 +60,10 @@ public struct WeaponHitPacket : INetSerializable
             && reader.TryGetFloat(out Loss) && PacketRead.InRange(Loss, 0f, LossLimit)
             && reader.TryGetFloat(out MaxLoss) && PacketRead.InRange(MaxLoss, 0f, LossLimit)
             && reader.TryGetFloat(out Energy) && PacketRead.InRange(Energy, 0f, EnergyLimit);
+        if (!Valid)
+        {
+            PacketRead.SkipRest(reader);
+        }
     }
 }
 
@@ -92,11 +96,18 @@ public struct WeaponStatePacket : INetSerializable
             && reader.TryGetString(out WeaponId) && WeaponId.Length <= MaxIdLength
             && reader.TryGetFloat(out Durability) && reader.TryGetFloat(out MaxDurability)
             && PacketRead.InRange(MaxDurability, 0f, DurabilityLimit) && PacketRead.InRange(Durability, 0f, MaxDurability);
+        if (!Valid)
+        {
+            PacketRead.SkipRest(reader);
+        }
     }
 }
 
 internal static class PacketRead
 {
+    // Fika reads packets until the buffer is empty, so leftovers of a rejected packet would be taken for another packet and throw.
+    internal static void SkipRest(NetDataReader reader) => reader.SkipBytes(reader.AvailableBytes);
+
     // False for NaN and infinities as well as out-of-range values.
     internal static bool InRange(float value, float min, float max) => value >= min && value <= max;
 }
