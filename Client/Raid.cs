@@ -37,6 +37,10 @@ internal static class Raid
         Location = world.LocationId;
         string mode = !FikaPresent ? "SP" : !NetLink.BridgeLoaded ? "Fika (no bridge, hits off)" : NetLink.IsServer ? "Fika host" : "Fika client";
         ModLog.Info($"Raid start: map={Location} mode={mode} players={world.AllAlivePlayersList.Count} settings={Settings.Hash()} non-default=[{Settings.NonDefault()}]");
+        if (HitsAllowed && Settings.Enabled)
+        {
+            Warmup.BeforeFirstShot();
+        }
     }
 
     internal static void End()

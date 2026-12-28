@@ -18,6 +18,7 @@
 
   <!-- Game types need the IL2CPP runtime, so only the sources without them are compiled in. -->
   <ItemGroup>
+    <Compile Include="..\Client\Diagnostics\ReferencedMethods.cs" Link="Client\ReferencedMethods.cs" />
     <Compile Include="..\Client\Hits\GunArmor.cs" Link="Client\GunArmor.cs" />
     <Compile Include="..\Client\Hits\HitDamage.cs" Link="Client\HitDamage.cs" />
     <Compile Include="..\Client\Hits\HitSource.cs" Link="Client\HitSource.cs" />
