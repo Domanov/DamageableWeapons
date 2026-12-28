@@ -62,11 +62,13 @@ public class PacketTests
         writer.Put(50f);
         writer.Put(90f);
 
+        NetDataReader reader = new(writer.CopyData());
         WeaponStatePacket read = new();
-        read.Deserialize(new NetDataReader(writer.CopyData()));
+        read.Deserialize(reader);
 
         Assert.False(read.Valid);
         Assert.Equal(WeaponStatePacket.Protocol + 1, read.Version);
+        Assert.Equal(0, reader.AvailableBytes);
     }
 
     [Fact]
@@ -110,6 +112,20 @@ public class PacketTests
         Assert.False(HitReadsValid(kind));
         Assert.False(HitReadsValid(part));
         Assert.False(HitReadsValid(source));
+    }
+
+    [Fact]
+    public void RejectedHitPacketLeavesNothingUnread()
+    {
+        WeaponHitPacket sent = ValidHit();
+        sent.Kind = 4;
+        NetDataReader reader = Written(sent);
+
+        WeaponHitPacket read = new();
+        read.Deserialize(reader);
+
+        Assert.False(read.Valid);
+        Assert.Equal(0, reader.AvailableBytes);
     }
 
     [Theory]
