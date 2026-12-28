@@ -76,13 +76,19 @@ internal sealed class TrackedGun
         }
 
         ModelTried = true;
-        if (FeatureGuard.IsOff(Feature.Models) || Root == null || Overrides.IsIgnored(Weapon))
+        if (FeatureGuard.IsOff(Feature.Models) || Root == null)
         {
             return false;
         }
 
         try
         {
+            Hash = BuildHash.Of(Weapon);
+            if (Overrides.IsIgnored(Weapon))
+            {
+                return false;
+            }
+
             if (LookupPending)
             {
                 LookupPending = false;
@@ -90,7 +96,6 @@ internal sealed class TrackedGun
                 Fireport = FindChild(Root, WeaponPrefab.BONE_FIREPORT);
             }
 
-            Hash = BuildHash.Of(Weapon);
             Reference = PartModelBuilder.FindReference(Root, View, Fireport, Weapon);
             Model = PartModelBuilder.GetOrBuild(Weapon, Root, View, Reference, Fireport, Hash);
         }
