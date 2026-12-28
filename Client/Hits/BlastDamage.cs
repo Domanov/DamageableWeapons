@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using DamageableWeapons.Client.Diagnostics;
 using DamageableWeapons.Client.Network;
+using DamageableWeapons.Client.Parts;
 using DamageableWeapons.Client.Targets;
 using UnityEngine;
 
@@ -48,7 +49,7 @@ internal static class BlastDamage
         }
 
         float distance = Vector3.Distance(target.Center, position);
-        if (distance >= radius)
+        if (distance >= radius || Overrides.IsIgnored(target.Weapon))
         {
             return;
         }
