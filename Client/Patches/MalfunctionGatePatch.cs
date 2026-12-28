@@ -55,7 +55,7 @@ public class MalfunctionGatePatch : ModulePatch
     public static void PatchPostfix(Player.FirearmController.FireOperationBase __instance, ref Weapon.EMalfunctionState malfState,
         ref Weapon.EMalfunctionSource malfSource, bool __state)
     {
-        if (CritWeapons.Count > 0 && malfState == Weapon.EMalfunctionState.None)
+        if (CritWeapons.Count > 0 && Settings.Enabled && !FeatureGuard.IsOff(Feature.Bots) && malfState == Weapon.EMalfunctionState.None)
         {
             ForceCritJam(__instance, ref malfState, ref malfSource);
         }
